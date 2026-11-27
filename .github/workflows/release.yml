@@ -8,6 +8,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-and-release:
     name: Build & Release APK
@@ -23,6 +26,10 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: 'gradle'
+
+      - name: Set JAVA_HOME in gradle.properties for CI
+        run: |
+          echo "org.gradle.java.home=$JAVA_HOME" >> gradle.properties
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew

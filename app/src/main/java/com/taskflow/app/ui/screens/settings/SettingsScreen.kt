@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +55,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskflow.app.R
 import com.taskflow.app.domain.model.ThemeMode
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,8 +64,11 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val isCheckingUpdate by viewModel.isCheckingUpdate.collectAsStateWithLifecycle()
+    val pendingUpdate by viewModel.pendingUpdate.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var showPinDialog by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -87,6 +93,7 @@ fun SettingsScreen(
                 is SettingsEvent.ExportSuccess -> context.getString(R.string.export_success, event.count)
                 is SettingsEvent.ImportSuccess -> context.getString(R.string.import_success, event.count)
                 is SettingsEvent.Error -> context.getString(R.string.backup_error, event.message)
+                is SettingsEvent.InfoMessage -> event.message
             }
             snackbarHostState.showSnackbar(msg)
         }
@@ -99,6 +106,39 @@ fun SettingsScreen(
                 showPinDialog = false
             },
             onDismiss = { showPinDialog = false }
+        )
+    }
+
+    pendingUpdate?.let { update ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissUpdateDialog() },
+            title = { Text(stringResource(R.string.update_dialog_title, update.latestVersion)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.update_dialog_desc))
+                    if (!update.releaseNotes.isNullOrBlank()) {
+                        Text(
+                            text = update.releaseNotes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        update.downloadUrl?.let { viewModel.startDownloadAndInstall(it) }
+                    }
+                ) {
+                    Text(stringResource(R.string.action_update_now))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissUpdateDialog() }) {
+                    Text(stringResource(R.string.action_later))
+                }
+            }
         )
     }
 
@@ -255,6 +295,43 @@ fun SettingsScreen(
                         Icon(Icons.Rounded.Download, contentDescription = null)
                         Spacer(Modifier.padding(horizontal = 4.dp))
                         Text(stringResource(R.string.settings_import_json))
+                    }
+                }
+            }
+
+            SectionTitle(stringResource(R.string.settings_updates))
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Current Version: v1.0.0",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    val checkUpdateText = if (isCheckingUpdate) {
+                        stringResource(R.string.settings_checking_update)
+                    } else {
+                        stringResource(R.string.settings_check_update)
+                    }
+                    Button(
+                        onClick = {
+                            viewModel.checkForUpdate { currentVer ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.settings_latest_version, currentVer)
+                                    )
+                                }
+                            }
+                        },
+                        enabled = !isCheckingUpdate,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = checkUpdateText)
                     }
                 }
             }

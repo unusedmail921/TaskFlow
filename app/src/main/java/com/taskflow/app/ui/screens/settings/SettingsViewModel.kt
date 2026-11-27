@@ -6,15 +6,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.taskflow.app.data.local.SettingsDataStore
 import com.taskflow.app.data.local.UserSettings
+import com.taskflow.app.data.updater.AppUpdateManager
+import com.taskflow.app.data.updater.UpdateInfo
 import com.taskflow.app.domain.model.ThemeMode
 import com.taskflow.app.domain.repository.TaskRepository
 import com.taskflow.app.domain.security.PinHasher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -24,12 +28,14 @@ sealed class SettingsEvent {
     data class ExportSuccess(val count: Int) : SettingsEvent()
     data class ImportSuccess(val count: Int) : SettingsEvent()
     data class Error(val message: String) : SettingsEvent()
+    data class InfoMessage(val message: String) : SettingsEvent()
 }
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsDataStore: SettingsDataStore,
-    private val taskRepository: TaskRepository
+    private val taskRepository: TaskRepository,
+    private val appUpdateManager: AppUpdateManager
 ) : ViewModel() {
 
     val settings: StateFlow<UserSettings> = settingsDataStore.settings.stateIn(
@@ -40,6 +46,12 @@ class SettingsViewModel @Inject constructor(
 
     private val _events = MutableSharedFlow<SettingsEvent>()
     val events = _events.asSharedFlow()
+
+    private val _isCheckingUpdate = MutableStateFlow(false)
+    val isCheckingUpdate: StateFlow<Boolean> = _isCheckingUpdate.asStateFlow()
+
+    private val _pendingUpdate = MutableStateFlow<UpdateInfo?>(null)
+    val pendingUpdate: StateFlow<UpdateInfo?> = _pendingUpdate.asStateFlow()
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settingsDataStore.setThemeMode(mode) }
@@ -63,6 +75,28 @@ class SettingsViewModel @Inject constructor(
 
     fun setDefaultReminderOffset(minutes: Int) {
         viewModelScope.launch { settingsDataStore.setDefaultReminderOffset(minutes) }
+    }
+
+    fun checkForUpdate(onNoUpdate: (String) -> Unit) {
+        viewModelScope.launch {
+            _isCheckingUpdate.value = true
+            val info = appUpdateManager.checkForUpdates()
+            _isCheckingUpdate.value = false
+            if (info.hasUpdate) {
+                _pendingUpdate.value = info
+            } else {
+                onNoUpdate(info.currentVersion)
+            }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _pendingUpdate.value = null
+    }
+
+    fun startDownloadAndInstall(url: String) {
+        _pendingUpdate.value = null
+        appUpdateManager.downloadAndInstallApk(url)
     }
 
     fun exportTasks(contentResolver: ContentResolver, uri: Uri) {
