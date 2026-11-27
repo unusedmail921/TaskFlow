@@ -17,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Card
@@ -46,7 +48,12 @@ fun TaskCard(
     onStart: () -> Unit,
     onComplete: () -> Unit,
     onReopen: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isReorderMode: Boolean = false,
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false,
+    onMoveUp: () -> Unit = {},
+    onMoveDown: () -> Unit = {}
 ) {
     val categoryColor = task.category.color()
     val statusColor by animateColorAsState(
@@ -168,19 +175,61 @@ fun TaskCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            when (task.status) {
-                TaskStatus.PENDING -> {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilledTonalIconButton(
-                            onClick = onStart,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PlayArrow,
-                                contentDescription = stringResource(R.string.action_start),
-                                modifier = Modifier.size(18.dp)
-                            )
+            if (isReorderMode) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    FilledTonalIconButton(
+                        onClick = onMoveUp,
+                        enabled = canMoveUp,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                            contentDescription = stringResource(R.string.action_move_up),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    FilledTonalIconButton(
+                        onClick = onMoveDown,
+                        enabled = canMoveDown,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.action_move_down),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            } else {
+                when (task.status) {
+                    TaskStatus.PENDING -> {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FilledTonalIconButton(
+                                onClick = onStart,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = stringResource(R.string.action_start),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            FilledTonalIconButton(
+                                onClick = onComplete,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = stringResource(R.string.action_complete),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
+                    }
+                    TaskStatus.IN_PROGRESS -> {
                         FilledTonalIconButton(
                             onClick = onComplete,
                             modifier = Modifier.size(36.dp)
@@ -192,29 +241,17 @@ fun TaskCard(
                             )
                         }
                     }
-                }
-                TaskStatus.IN_PROGRESS -> {
-                    FilledTonalIconButton(
-                        onClick = onComplete,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = stringResource(R.string.action_complete),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                TaskStatus.COMPLETED -> {
-                    FilledTonalIconButton(
-                        onClick = onReopen,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Replay,
-                            contentDescription = stringResource(R.string.action_reopen),
-                            modifier = Modifier.size(18.dp)
-                        )
+                    TaskStatus.COMPLETED -> {
+                        FilledTonalIconButton(
+                            onClick = onReopen,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Replay,
+                                contentDescription = stringResource(R.string.action_reopen),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }

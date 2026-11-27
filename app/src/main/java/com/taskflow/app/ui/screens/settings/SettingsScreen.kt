@@ -309,8 +309,16 @@ fun SettingsScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    val currentVersionName = remember {
+                        try {
+                            val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+                            pInfo.versionName ?: "1.0.1"
+                        } catch (e: Exception) {
+                            "1.0.1"
+                        }
+                    }
                     Text(
-                        text = "Current Version: v1.0.0",
+                        text = "Current Version: v$currentVersionName",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     val checkUpdateText = if (isCheckingUpdate) {

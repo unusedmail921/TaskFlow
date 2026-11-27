@@ -53,6 +53,9 @@ interface TaskDao {
     @Update
     suspend fun update(task: TaskEntity)
 
+    @Query("UPDATE tasks SET orderIndex = :orderIndex WHERE id = :taskId")
+    suspend fun updateOrderIndex(taskId: Long, orderIndex: Int)
+
     @Query("DELETE FROM tasks WHERE id = :taskId")
     suspend fun deleteById(taskId: Long)
 }

@@ -20,6 +20,7 @@ data class TaskEntity(
     val repeatOption: RepeatOption = RepeatOption.NONE,
     val reminderTime: Long? = null,
     val status: TaskStatus = TaskStatus.PENDING,
+    val orderIndex: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
     val completedAt: Long? = null
@@ -34,6 +35,7 @@ data class TaskEntity(
         repeatOption = repeatOption,
         reminderTime = reminderTime,
         status = status,
+        orderIndex = orderIndex,
         createdAt = createdAt,
         updatedAt = updatedAt,
         completedAt = completedAt
@@ -50,6 +52,7 @@ data class TaskEntity(
             repeatOption = task.repeatOption,
             reminderTime = task.reminderTime,
             status = task.status,
+            orderIndex = task.orderIndex,
             createdAt = task.createdAt,
             updatedAt = task.updatedAt,
             completedAt = task.completedAt

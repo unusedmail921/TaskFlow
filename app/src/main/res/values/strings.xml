@@ -18,9 +18,13 @@
 
     <!-- Sort Options -->
     <string name="sort_by">Sort by</string>
+    <string name="sort_custom">Custom Order</string>
     <string name="sort_due_date">Due Date</string>
     <string name="sort_priority">Priority</string>
     <string name="sort_created_date">Created Date</string>
+    <string name="action_move_up">Move Up</string>
+    <string name="action_move_down">Move Down</string>
+    <string name="reorder_mode">Reorder Mode</string>
 
     <!-- Search -->
     <string name="search_tasks_hint">Search tasks by title…</string>

@@ -108,4 +108,39 @@ class TaskListViewModelTest {
         advanceUntilIdle()
         coVerify { repository.restoreTask(task, emptyList()) }
     }
+
+    @Test
+    fun `moveTaskUp and moveTaskDown call repository reorderTasks`() = runTest {
+        viewModel.uiState.test {
+            skipItems(1)
+            awaitItem()
+
+            viewModel.moveTaskDown(1L)
+            advanceUntilIdle()
+            coVerify { repository.reorderTasks(any()) }
+
+            viewModel.moveTaskUp(2L)
+            advanceUntilIdle()
+            coVerify { repository.reorderTasks(any()) }
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `custom sort orders tasks by orderIndex`() = runTest {
+        val reorderedTasks = listOf(
+            Task(id = 1L, title = "Task 1", orderIndex = 2),
+            Task(id = 2L, title = "Task 2", orderIndex = 0),
+            Task(id = 3L, title = "Task 3", orderIndex = 1)
+        )
+        tasksFlow.value = reorderedTasks
+        viewModel.setSortOption(SortOption.CUSTOM)
+        viewModel.uiState.test {
+            skipItems(1)
+            val state = awaitItem()
+            assertEquals(listOf(2L, 3L, 1L), state.tasks.map { it.id })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

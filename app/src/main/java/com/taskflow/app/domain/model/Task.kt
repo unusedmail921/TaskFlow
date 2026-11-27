@@ -10,6 +10,7 @@ data class Task(
     val repeatOption: RepeatOption = RepeatOption.NONE,
     val reminderTime: Long? = null,
     val status: TaskStatus = TaskStatus.PENDING,
+    val orderIndex: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
     val completedAt: Long? = null

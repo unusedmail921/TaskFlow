@@ -110,6 +110,15 @@ class TaskRepositoryImpl @Inject constructor(
         widgetUpdater.refreshAll()
     }
 
+    override suspend fun reorderTasks(taskIdsInOrder: List<Long>) {
+        database.withTransaction {
+            taskIdsInOrder.forEachIndexed { index, id ->
+                taskDao.updateOrderIndex(id, index)
+            }
+        }
+        widgetUpdater.refreshAll()
+    }
+
     override suspend fun restoreTask(task: Task, history: List<TaskHistory>): Long {
         val restoredId = database.withTransaction {
             val id = taskDao.insert(TaskEntity.fromDomain(task))

@@ -18,6 +18,7 @@ interface TaskRepository {
 
     suspend fun createTask(task: Task): Long
     suspend fun updateTask(task: Task)
+    suspend fun reorderTasks(taskIdsInOrder: List<Long>)
     suspend fun restoreTask(task: Task, history: List<TaskHistory>): Long
     suspend fun deleteTask(taskId: Long)
 

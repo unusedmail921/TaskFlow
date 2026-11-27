@@ -37,6 +37,13 @@ class AppUpdateManager @Inject constructor(
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun checkForUpdates(): UpdateInfo = withContext(Dispatchers.IO) {
+        val currentVersion = try {
+            val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+            pInfo.versionName ?: "1.0.1"
+        } catch (e: Exception) {
+            "1.0.1"
+        }
+
         try {
             val url = URL("https://api.github.com/repos/unusedmail921/TaskFlow/releases/latest")
             val conn = (url.openConnection() as HttpURLConnection).apply {
@@ -50,8 +57,8 @@ class AppUpdateManager @Inject constructor(
             if (conn.responseCode != 200) {
                 return@withContext UpdateInfo(
                     hasUpdate = false,
-                    latestVersion = "1.0.0",
-                    currentVersion = "1.0.0",
+                    latestVersion = currentVersion,
+                    currentVersion = currentVersion,
                     downloadUrl = null,
                     releaseNotes = null
                 )
@@ -59,10 +66,9 @@ class AppUpdateManager @Inject constructor(
 
             val responseBody = conn.inputStream.bufferedReader().use { it.readText() }
             val root = json.parseToJsonElement(responseBody).jsonObject
-            val tagName = root["tag_name"]?.jsonPrimitive?.content ?: "v1.0.0"
+            val tagName = root["tag_name"]?.jsonPrimitive?.content ?: "v$currentVersion"
             val releaseNotes = root["body"]?.jsonPrimitive?.content
             val cleanLatestVersion = tagName.removePrefix("v").trim()
-            val currentVersion = "1.0.0"
 
             var downloadUrl: String? = null
             val assets = root["assets"]?.jsonArray
@@ -88,8 +94,8 @@ class AppUpdateManager @Inject constructor(
         } catch (e: Exception) {
             UpdateInfo(
                 hasUpdate = false,
-                latestVersion = "1.0.0",
-                currentVersion = "1.0.0",
+                latestVersion = currentVersion,
+                currentVersion = currentVersion,
                 downloadUrl = null,
                 releaseNotes = null
             )

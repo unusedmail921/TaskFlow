@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,6 +41,7 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
@@ -81,6 +85,7 @@ fun TaskListScreen(
 
     var showSearch by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
+    var isReorderMode by remember { mutableStateOf(false) }
     var taskPendingDelete by remember { mutableStateOf<Task?>(null) }
 
     taskPendingDelete?.let { task ->
@@ -121,6 +126,22 @@ fun TaskListScreen(
                             contentDescription = stringResource(R.string.search_tasks_hint)
                         )
                     }
+                    IconButton(onClick = {
+                        isReorderMode = !isReorderMode
+                        if (isReorderMode) {
+                            viewModel.setSortOption(SortOption.CUSTOM)
+                        }
+                    }) {
+                        Icon(
+                            imageVector = Icons.Rounded.SwapVert,
+                            contentDescription = stringResource(R.string.reorder_mode),
+                            tint = if (isReorderMode || uiState.sortOption == SortOption.CUSTOM) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
                     Box {
                         IconButton(onClick = { showSortMenu = true }) {
                             Icon(
@@ -137,6 +158,9 @@ fun TaskListScreen(
                                     text = { Text(text = stringResource(option.labelRes())) },
                                     onClick = {
                                         viewModel.setSortOption(option)
+                                        if (option == SortOption.CUSTOM) {
+                                            isReorderMode = true
+                                        }
                                         showSortMenu = false
                                     }
                                 )
@@ -209,6 +233,27 @@ fun TaskListScreen(
                 }
             }
 
+            AnimatedVisibility(visible = isReorderMode || uiState.sortOption == SortOption.CUSTOM) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.reorder_mode) + " • Tap ▲ / ▼ to rearrange",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    TextButton(onClick = {
+                        isReorderMode = false
+                    }) {
+                        Text(text = stringResource(R.string.action_close))
+                    }
+                }
+            }
+
             AnimatedContent(
                 targetState = uiState.tasks.isEmpty(),
                 label = "taskListContent"
@@ -234,10 +279,10 @@ fun TaskListScreen(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(
+                        itemsIndexed(
                             items = uiState.tasks,
-                            key = { it.id }
-                        ) { task ->
+                            key = { _, item -> item.id }
+                        ) { index, task ->
                             val dismissState = rememberSwipeToDismissBoxState(
                                 confirmValueChange = { value ->
                                     if (value == SwipeToDismissBoxValue.EndToStart) {
@@ -282,7 +327,12 @@ fun TaskListScreen(
                                     onClick = { onOpenTask(task.id) },
                                     onStart = { viewModel.startTask(task.id) },
                                     onComplete = { viewModel.completeTask(task.id) },
-                                    onReopen = { viewModel.reopenTask(task.id) }
+                                    onReopen = { viewModel.reopenTask(task.id) },
+                                    isReorderMode = isReorderMode || uiState.sortOption == SortOption.CUSTOM,
+                                    canMoveUp = index > 0,
+                                    canMoveDown = index < uiState.tasks.size - 1,
+                                    onMoveUp = { viewModel.moveTaskUp(task.id) },
+                                    onMoveDown = { viewModel.moveTaskDown(task.id) }
                                 )
                             }
                         }

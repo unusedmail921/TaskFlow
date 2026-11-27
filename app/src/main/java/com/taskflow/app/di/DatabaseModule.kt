@@ -24,7 +24,10 @@ object DatabaseModule {
             TaskFlowDatabase::class.java,
             TaskFlowDatabase.DATABASE_NAME
         )
-            .addMigrations(TaskFlowDatabase.MIGRATION_1_2)
+            .addMigrations(
+                TaskFlowDatabase.MIGRATION_1_2,
+                TaskFlowDatabase.MIGRATION_2_3
+            )
             .build()
     }
 

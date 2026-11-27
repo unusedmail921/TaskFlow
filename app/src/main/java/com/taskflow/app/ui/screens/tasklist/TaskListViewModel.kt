@@ -61,6 +61,11 @@ class TaskListViewModel @Inject constructor(
         }
 
         val sorted = when (sort) {
+            SortOption.CUSTOM -> filtered.sortedWith(
+                compareBy<Task> { it.orderIndex }
+                    .thenByDescending { it.createdAt }
+                    .thenBy { it.id }
+            )
             SortOption.DUE_DATE -> filtered.sortedWith(
                 compareBy<Task> { it.dueDateTime == null }
                     .thenBy { it.dueDateTime ?: Long.MAX_VALUE }
@@ -96,6 +101,36 @@ class TaskListViewModel @Inject constructor(
 
     fun setSortOption(option: SortOption) {
         sortOption.value = option
+    }
+
+    fun moveTask(fromIndex: Int, toIndex: Int) {
+        val currentTasks = uiState.value.tasks
+        if (fromIndex !in currentTasks.indices || toIndex !in currentTasks.indices || fromIndex == toIndex) return
+        val mutable = currentTasks.toMutableList()
+        val moved = mutable.removeAt(fromIndex)
+        mutable.add(toIndex, moved)
+        if (sortOption.value != SortOption.CUSTOM) {
+            sortOption.value = SortOption.CUSTOM
+        }
+        viewModelScope.launch {
+            repository.reorderTasks(mutable.map { it.id })
+        }
+    }
+
+    fun moveTaskUp(taskId: Long) {
+        val list = uiState.value.tasks
+        val index = list.indexOfFirst { it.id == taskId }
+        if (index > 0) {
+            moveTask(index, index - 1)
+        }
+    }
+
+    fun moveTaskDown(taskId: Long) {
+        val list = uiState.value.tasks
+        val index = list.indexOfFirst { it.id == taskId }
+        if (index >= 0 && index < list.size - 1) {
+            moveTask(index, index + 1)
+        }
     }
 
     fun startTask(taskId: Long) {

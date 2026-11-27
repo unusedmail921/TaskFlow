@@ -112,6 +112,7 @@ fun TaskFilter.labelRes(): Int = when (this) {
 
 @StringRes
 fun SortOption.labelRes(): Int = when (this) {
+    SortOption.CUSTOM -> R.string.sort_custom
     SortOption.DUE_DATE -> R.string.sort_due_date
     SortOption.PRIORITY -> R.string.sort_priority
     SortOption.CREATED_DATE -> R.string.sort_created_date

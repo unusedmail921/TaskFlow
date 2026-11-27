@@ -39,6 +39,7 @@ enum class RepeatOption {
 }
 
 enum class SortOption {
+    CUSTOM,
     DUE_DATE,
     PRIORITY,
     CREATED_DATE
